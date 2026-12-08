@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { useToast } from "@/components/ToastProvider";
+import Link from "next/link";
 
 export default function EditProduct({ params }: { params: { id: string } }) {
   const router = useRouter();
@@ -10,7 +11,7 @@ export default function EditProduct({ params }: { params: { id: string } }) {
   const [form, setForm] = useState<any>(null);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [showDelete, setShowDelete] = useState(false)
+  const [showDelete, setShowDelete] = useState(false);
 
   useEffect(() => {
     fetch("/api/admin/products/" + params.id).then((r) => r.json()).then((p) => {
@@ -23,11 +24,15 @@ export default function EditProduct({ params }: { params: { id: string } }) {
   }, [params.id]);
 
   if (!form) return <p className="p-8 text-slate-500">Loading...</p>;
-  const set = (k: string, v: any) => setForm((f: any) => ({ ...f, [k]: v }));
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setForm((prev: any) => ({ ...prev, [name]: value }));
+  };
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    const m = form.size.match(/([\\d.]+)\\s*[*xX]\\s*([\\d.]+)/);
+    const m = form.size.match(/([\d.]+)\s*[*xX]\s*([\d.]+)/);
     if (!m) { toast("error", "Invalid SIZE format. Use e.g. 0.48*100"); return; }
     const [t, w] = [parseFloat(m[1]), parseFloat(m[2])];
     setSaving(true);
@@ -50,6 +55,10 @@ export default function EditProduct({ params }: { params: { id: string } }) {
           kgPerUnit: Number(form.kgPerUnit),
           totalKg: Number(form.totalKg),
           status: form.status,
+          pricePerKgRmb: Number(form.pricePerKgRmb),
+          rateInPkr: Number(form.rateInPkr),
+          footPerUnit: Number(form.footPerUnit) || null,
+          totalFoot: (Number(form.ctn) * Number(form.footPerUnit)) || null,
         }),
       });
       if (res.ok) {
@@ -86,13 +95,6 @@ export default function EditProduct({ params }: { params: { id: string } }) {
     }
   }
 
-  const F = ({ k, label, type = "text" }: any) => (
-    <label className="block">
-      <span className="mb-1 block text-sm font-medium text-slate-700">{label}</span>
-      <input type={type} value={form[k] ?? ""} onChange={(e) => set(k, e.target.value)} className="input-field" />
-    </label>
-  );
-
   return (
     <>
       <form onSubmit={save} className="max-w-3xl space-y-5">
@@ -108,27 +110,76 @@ export default function EditProduct({ params }: { params: { id: string } }) {
 
         <div className="card p-6">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <F k="batchNo" label="NO (Batch)" type="number" />
-            <F k="date" label="DATE" type="date" />
-            <F k="grade" label="GRADE" />
-            <F k="description" label="ARTICLE / DESCRIPTION" />
-            <F k="hardness" label="HARDNESS" />
-            <F k="size" label="SIZE (e.g. 0.48*100)" />
-            <F k="gaugeNumber" label="GAUGE (number)" type="number" />
-            <F k="widthInch" label="WIDTH IN INCH" type="number" />
-            <F k="gaugeText" label="GAUGE (TEXT)" />
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">NO (Batch)</span>
+              <input name="batchNo" type="number" value={form.batchNo ?? ""} onChange={handleChange} className="input-field" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">DATE</span>
+              <input name="date" type="date" value={form.date ?? ""} onChange={handleChange} className="input-field" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">GRADE</span>
+              <input name="grade" type="text" value={form.grade ?? ""} onChange={handleChange} className="input-field" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">ARTICLE / DESCRIPTION</span>
+              <input name="description" type="text" value={form.description ?? ""} onChange={handleChange} className="input-field" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">HARDNESS</span>
+              <input name="hardness" type="text" value={form.hardness ?? ""} onChange={handleChange} className="input-field" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">SIZE (e.g. 0.48*100)</span>
+              <input name="size" type="text" value={form.size ?? ""} onChange={handleChange} className="input-field" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">GAUGE (number)</span>
+              <input name="gaugeNumber" type="number" value={form.gaugeNumber ?? ""} onChange={handleChange} className="input-field" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">WIDTH IN INCH</span>
+              <input name="widthInch" type="number" value={form.widthInch ?? ""} onChange={handleChange} className="input-field" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">GAUGE (TEXT)</span>
+              <input name="gaugeText" type="text" value={form.gaugeText ?? ""} onChange={handleChange} className="input-field" />
+            </label>
             <label className="block">
               <span className="mb-1 block text-sm font-medium text-slate-700">COLOUR</span>
-              <select value={form.color} onChange={(e) => set("color", e.target.value)} className="input-field">
-                <option>BLUE</option><option>WHITE</option>
+              <select name="color" value={form.color ?? "BLUE"} onChange={handleChange} className="input-field">
+                <option value="BLUE">BLUE</option>
+                <option value="WHITE">WHITE</option>
               </select>
             </label>
-            <F k="ctn" label="CTN" type="number" />
-            <F k="kgPerUnit" label="KG (per unit)" type="number" />
-            <F k="totalKg" label="T KGS (total weight)" type="number" />
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">CTN</span>
+              <input name="ctn" type="number" value={form.ctn ?? ""} onChange={handleChange} className="input-field" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">KG (per unit)</span>
+              <input name="kgPerUnit" type="number" value={form.kgPerUnit ?? ""} onChange={handleChange} className="input-field" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">T KGS (total weight)</span>
+              <input name="totalKg" type="number" value={form.totalKg ?? ""} onChange={handleChange} className="input-field" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">Foot (Per Unit)</span>
+              <input name="footPerUnit" type="number" value={form.footPerUnit ?? ""} onChange={handleChange} className="input-field" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">Price per KG (¥ RMB)</span>
+              <input name="pricePerKgRmb" type="number" value={form.pricePerKgRmb ?? ""} onChange={handleChange} className="input-field" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">Rate in PKR</span>
+              <input name="rateInPkr" type="number" value={form.rateInPkr ?? ""} onChange={handleChange} className="input-field" />
+            </label>
             <label className="block">
               <span className="mb-1 block text-sm font-medium text-slate-700">STATUS</span>
-              <select value={form.status} onChange={(e) => set("status", e.target.value)} className="input-field">
+              <select name="status" value={form.status ?? "available"} onChange={handleChange} className="input-field">
                 <option value="available">available</option>
                 <option value="out_of_stock">out_of_stock</option>
                 <option value="on_the_way">on_the_way</option>

@@ -8,15 +8,19 @@ export default function NewProduct() {
   const router = useRouter();
   const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
+  
   const [form, setForm] = useState({
     batchNo: "", date: "", grade: "", description: "", hardness: "",
     size: "", gaugeNumber: "", widthInch: "", gaugeText: "",
     color: "BLUE", ctn: "0", kgPerUnit: "0", totalKg: "0", status: "available",
     pricePerKgRmb: "0", rateInPkr: "0", footPerUnit: "", 
   });
-  const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
-  // Auto calculate total foot
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+  };
+
   const ctnNum = Number(form.ctn) || 0;
   const footNum = Number(form.footPerUnit) || 0;
   const totalFoot = ctnNum * footNum;
@@ -79,13 +83,6 @@ export default function NewProduct() {
     }
   }
 
-  const F = ({ k, label, type = "text", placeholder = "" }: any) => (
-    <label className="block">
-      <span className="mb-1 block text-sm font-medium text-slate-700">{label}</span>
-      <input type={type} value={(form as any)[k]} onChange={(e) => set(k, e.target.value)} placeholder={placeholder} className="input-field" />
-    </label>
-  );
-
   return (
     <form onSubmit={submit} className="max-w-4xl space-y-5">
       <div className="flex items-center justify-between">
@@ -97,58 +94,100 @@ export default function NewProduct() {
       </div>
 
       <div className="card p-6 space-y-6">
-        {/* Basic Info */}
         <div>
           <h3 className="font-display text-lg font-bold text-brand-900 border-b pb-2 mb-4">Basic Info</h3>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <F k="batchNo" label="Article No (NO)" type="number" placeholder="e.g. 1" />
-            <F k="date" label="DATE" type="date" />
-            <F k="grade" label="GRADE (e.g. 65Mn, C50)" placeholder="e.g. 65Mn" />
-            <F k="size" label="SIZE (Thickness*Width)" placeholder="e.g. 0.48*100" />
-            <F k="gaugeNumber" label="GAUGE (Number)" type="number" placeholder="e.g. 25" />
-            <F k="widthInch" label="WIDTH IN INCH" type="number" />
-            <F k="description" label="ARTICLE / DESCRIPTION" />
-            <F k="hardness" label="HARDNESS (Optional)" />
-            <F k="gaugeText" label="GAUGE (TEXT)" placeholder="e.g. 7foot" />
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">Article No (NO)</span>
+              <input name="batchNo" type="number" value={form.batchNo} onChange={handleChange} className="input-field" placeholder="e.g. 1" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">DATE</span>
+              <input name="date" type="date" value={form.date} onChange={handleChange} className="input-field" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">GRADE</span>
+              <input name="grade" type="text" value={form.grade} onChange={handleChange} className="input-field" placeholder="e.g. 65Mn" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">SIZE</span>
+              <input name="size" type="text" value={form.size} onChange={handleChange} className="input-field" placeholder="e.g. 0.48*100" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">GAUGE (Number)</span>
+              <input name="gaugeNumber" type="number" value={form.gaugeNumber} onChange={handleChange} className="input-field" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">WIDTH IN INCH</span>
+              <input name="widthInch" type="number" value={form.widthInch} onChange={handleChange} className="input-field" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">ARTICLE / DESCRIPTION</span>
+              <input name="description" type="text" value={form.description} onChange={handleChange} className="input-field" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">HARDNESS</span>
+              <input name="hardness" type="text" value={form.hardness} onChange={handleChange} className="input-field" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">GAUGE (TEXT)</span>
+              <input name="gaugeText" type="text" value={form.gaugeText} onChange={handleChange} className="input-field" />
+            </label>
           </div>
         </div>
 
-        {/* Stock & Color */}
         <div>
           <h3 className="font-display text-lg font-bold text-brand-900 border-b pb-2 mb-4">Stock & Color</h3>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <label className="block">
+             <label className="block">
               <span className="mb-1 block text-sm font-medium text-slate-700">COLOUR</span>
-              <select value={form.color} onChange={(e) => set("color", e.target.value)} className="input-field">
+              <select name="color" value={form.color} onChange={handleChange} className="input-field">
                 <option value="BLUE">BLUE</option>
                 <option value="WHITE">WHITE</option>
               </select>
             </label>
-            <label className="block">
+             <label className="block">
               <span className="mb-1 block text-sm font-medium text-slate-700">STATUS</span>
-              <select value={form.status} onChange={(e) => set("status", e.target.value)} className="input-field">
+              <select name="status" value={form.status} onChange={handleChange} className="input-field">
                 <option value="available">Available</option>
                 <option value="out_of_stock">Out of Stock</option>
                 <option value="on_the_way">On the Way</option>
               </select>
             </label>
-            <F k="ctn" label="CTN (Cartons)" type="number" />
-            <F k="kgPerUnit" label="KG (Per Unit)" type="number" />
-            <F k="totalKg" label="T KGS (Total Weight)" type="number" />
-            <F k="footPerUnit" label="Foot (Per Unit)" type="number" />
-            <div className="block">
+             <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">CTN</span>
+              <input name="ctn" type="number" value={form.ctn} onChange={handleChange} className="input-field" />
+            </label>
+             <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">KG (Per Unit)</span>
+              <input name="kgPerUnit" type="number" value={form.kgPerUnit} onChange={handleChange} className="input-field" />
+            </label>
+             <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">T KGS (Total Weight)</span>
+              <input name="totalKg" type="number" value={form.totalKg} onChange={handleChange} className="input-field" />
+            </label>
+             <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">Foot (Per Unit)</span>
+              <input name="footPerUnit" type="number" value={form.footPerUnit} onChange={handleChange} className="input-field" />
+            </label>
+             <div className="block">
               <span className="mb-1 block text-sm font-medium text-slate-700">Total Foot (Auto)</span>
               <div className="input-field bg-slate-100 font-bold">{totalFoot > 0 ? totalFoot.toLocaleString() : '-'}</div>
             </div>
           </div>
         </div>
 
-        {/* Pricing */}
         <div>
-          <h3 className="font-display text-lg font-bold text-brand-900 border-b pb-2 mb-4">Pricing (RMB & PKR)</h3>
+          <h3 className="font-display text-lg font-bold text-brand-900 border-b pb-2 mb-4">Pricing</h3>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <F k="pricePerKgRmb" label="Price per KG (¥ RMB)" type="number" placeholder="e.g. 500" />
-            <F k="rateInPkr" label="Rate in PKR (per RMB)" type="number" placeholder="e.g. 39" />
+             <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">Price per KG (¥ RMB)</span>
+              <input name="pricePerKgRmb" type="number" value={form.pricePerKgRmb} onChange={handleChange} className="input-field" />
+            </label>
+             <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">Rate in PKR</span>
+              <input name="rateInPkr" type="number" value={form.rateInPkr} onChange={handleChange} className="input-field" />
+            </label>
           </div>
         </div>
       </div>
