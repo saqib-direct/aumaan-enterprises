@@ -10,6 +10,14 @@ export async function GET(_: Request, { params }: { params: { id: string } }) {
 export async function PUT(req: Request, { params }: { params: { id: string } }) {
   try {
     const b = await req.json();
+    
+    // Date format fix
+    if (b.date) {
+      b.date = new Date(b.date).toISOString();
+    } else {
+      b.date = null;
+    }
+
     const p = await prisma.product.update({ where: { id: params.id }, data: b });
     return NextResponse.json(p);
   } catch (e: any) {
