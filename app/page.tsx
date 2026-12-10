@@ -78,45 +78,61 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans selection:bg-brand-600 selection:text-white">
       
-      {/* 1. HERO SECTION (With Subtle Slate/Blue Gradient) */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-slate-100 via-white to-white pt-8 pb-16 sm:pt-12 sm:pb-20">
-        <div className="absolute inset-0 pointer-events-none -z-10" style={{ background: 'radial-gradient(60% 50% at 50% 0%, rgba(37, 99, 235, 0.1) 0%, rgba(255, 255, 255, 0) 100%)' }} />
-        <div className="absolute inset-x-0 top-0 h-[500px] pointer-events-none -z-10 opacity-40" style={{ backgroundImage: 'linear-gradient(to right, #e2e8f0 1px, transparent 1px), linear-gradient(to bottom, #e2e8f0 1px, transparent 1px)', backgroundSize: '64px 64px', maskImage: 'radial-gradient(ellipse 70% 60% at 50% 15%, #000 30%, transparent 100%)', WebkitMaskImage: 'radial-gradient(ellipse 70% 60% at 50% 15%, #000 30%, transparent 100%)' }} />
+      {/* 1. HERO SECTION (Premium Light Gradient & Grid) */}
+      <section className="relative overflow-hidden bg-gradient-to-b from-blue-50 via-white to-white pt-12 pb-20 sm:pt-20 sm:pb-28">
+        
+        {/* Soft Radial Blue Glow */}
+        <div className="absolute inset-0 pointer-events-none -z-10" style={{ background: 'radial-gradient(60% 50% at 50% 0%, rgba(59, 130, 246, 0.15) 0%, rgba(255, 255, 255, 0) 100%)' }} />
+        
+        {/* Subtle Grid Lines */}
+        <div className="absolute inset-x-0 top-0 h-[600px] pointer-events-none -z-10 opacity-50" style={{ 
+          backgroundImage: 'linear-gradient(to right, #cbd5e1 1px, transparent 1px), linear-gradient(to bottom, #cbd5e1 1px, transparent 1px)', 
+          backgroundSize: '64px 64px', 
+          maskImage: 'radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 100%)', 
+          WebkitMaskImage: 'radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 100%)' 
+        }} />
 
         <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-slate-200 text-[12px] font-medium text-slate-600 mb-6 shadow-sm">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          
+          {/* Badge */}
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-slate-200 text-[13px] font-medium text-slate-600 mb-8 shadow-sm">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             <span>Pakistan Domestic Supply • ISO-Certified Coils</span>
           </div>
 
-          {/* Gradient Text */}
-          <h1 className="text-4xl sm:text-6xl font-bold tracking-tight leading-[1.1] text-transparent bg-clip-text bg-gradient-to-r from-slate-900 via-blue-900 to-slate-900 max-w-4xl mx-auto">
-            High & medium carbon steel strips, engineered to exact tolerance.
+          {/* Heading with Gradient Text */}
+          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.1] text-slate-900 max-w-4xl mx-auto">
+            High & medium carbon <br className="hidden sm:block" />
+            steel strips, <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-800 to-blue-500">engineered</span> to exact tolerance.
           </h1>
           
+          {/* Subheading */}
           <p className="text-base sm:text-lg text-slate-500 leading-relaxed max-w-2xl mx-auto mt-6">
             Certified C50, C65, 65Mn, SK5, and SK85 cold-rolled steel coils. Trusted by knife makers, cutting tool manufacturers, and spring engineers across Pakistan for over 15 years.
           </p>
 
+          {/* Working Search Bar */}
           <div className="relative max-w-2xl mx-auto mt-10 text-left">
-            <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-white border border-slate-200 shadow-xl shadow-slate-900/5 hover:border-brand-300 transition-all focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/10">
+            <div className="flex items-center gap-3 px-4 py-4 rounded-2xl bg-white border border-slate-200 shadow-2xl shadow-blue-900/10 hover:border-blue-300 transition-all focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-500/10">
               <Icons.Search />
               <input 
                 type="text" 
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search gauge (e.g. 0.80) or article no..." 
-                className="w-full bg-transparent text-[15px] focus:outline-none placeholder-slate-400" 
+                className="w-full bg-transparent text-[16px] focus:outline-none placeholder-slate-400" 
               />
-              {loading && <div className="h-5 w-5 animate-spin rounded-full border-2 border-slate-200 border-t-brand-600"></div>}
+              {loading && <div className="h-5 w-5 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600"></div>}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 mt-8 text-sm text-slate-500">
-            <span className="flex items-center gap-1.5"><Icons.Check /> High & Medium Carbon</span>
-            <span className="flex items-center gap-1.5"><Icons.Check /> ±0.01mm Tolerance</span>
-            <span className="flex items-center gap-1.5"><Icons.Check /> 24-72h Dispatch</span>
+          {/* Trust Badges */}
+          <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 mt-10 text-sm font-medium text-slate-600">
+            <span className="flex items-center gap-2"><Icons.Check /> High & Medium Carbon</span>
+            <span className="flex items-center gap-2"><Icons.Check /> ±0.01mm Tolerance</span>
+            <span className="flex items-center gap-2"><Icons.Check /> 24-72h Dispatch</span>
           </div>
+
         </div>
       </section>
 
