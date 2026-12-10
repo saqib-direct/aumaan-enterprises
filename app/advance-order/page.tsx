@@ -5,6 +5,7 @@ import { useState } from "react";
 export default function AdvanceOrder() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  
   const [form, setForm] = useState({
     name: "", phone: "", company: "", article: "", thickness: "", width: "", qty: "", note: ""
   });
@@ -19,38 +20,19 @@ export default function AdvanceOrder() {
     setLoading(true);
     setSuccess(false);
 
-    // 👇 YAHAN CLIENT KA EMAIL DAALEIN (Abhi testing ke liye saqib.direct hai)
-    const targetEmail = "saqib.direct@gmail.com"; 
-
     try {
-      const response = await fetch(`https://formsubmit.co/ajax/${targetEmail}`, {
+      // Apni banayi hui API ko call kar rahe hain
+      const response = await fetch("/api/send-email", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Accept": "application/json"
-        },
-        body: JSON.stringify({
-          _subject: `🔔 New Advance Order Request - Aumaan Website`,
-          _template: "table", // Email ko table format mein bhejega
-          _captcha: "false",  // Captcha hatane ke liye
-          
-          // Customer ki details (Table mein rows banengi)
-          "Customer Name": form.name,
-          "Phone / WhatsApp": form.phone,
-          "Company Name": form.company || "N/A",
-          "Required Article / Grade": form.article,
-          "Thickness / Gauge": form.thickness,
-          "Width (mm/inch)": form.width,
-          "Required Quantity": form.qty,
-          "Special Requirements": form.note || "N/A"
-        })
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
       });
 
       if (response.ok) {
         setSuccess(true);
         setForm({ name: "", phone: "", company: "", article: "", thickness: "", width: "", qty: "", note: "" });
       } else {
-        alert("Something went wrong. Please try again.");
+        alert("Email send nahi ho saki. Please check SMTP settings ya dobara koshish karein.");
       }
     } catch (error) {
       alert("Network error. Please check your internet connection.");
@@ -97,9 +79,15 @@ export default function AdvanceOrder() {
                 </div>
               ))}
             </div>
+
+            <div className="mt-10 p-5 rounded-2xl bg-slate-50 border border-slate-200">
+              <p className="text-sm text-slate-600">
+                <strong className="text-slate-900">Prefer to call?</strong> Our sales desk is available at <a href="tel:+923424992044" className="text-blue-600 font-semibold hover:underline">+92 342 4992044</a>
+              </p>
+            </div>
           </div>
 
-          {/* Right Side: Professional Form */}
+          {/* Right Side: Form */}
           <div className="lg:col-span-7">
             <div className="rounded-3xl bg-white border border-slate-200 shadow-2xl shadow-slate-900/5 p-8 sm:p-10 relative overflow-hidden">
               
@@ -110,21 +98,20 @@ export default function AdvanceOrder() {
                 <p className="text-sm text-slate-500 mt-1">Please provide precise details so we can process your request accurately.</p>
               </div>
 
-              {/* Success Message (Customer ko yahi dikhega) */}
+              {/* Success Message */}
               {success ? (
                 <div className="p-10 rounded-2xl bg-emerald-50 border border-emerald-200 text-center animate-fade-in">
                   <div className="mx-auto w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-6">
                     <svg viewBox="0 0 24 24" fill="none" className="w-10 h-10" strokeWidth="2.5" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
                   </div>
                   <h3 className="text-2xl font-bold text-emerald-900 mb-3">Order Request Received!</h3>
-                  <p className="text-emerald-700 text-base mb-8">Thank you, <b>{form.name || "Customer"}</b>. Our sales team has received your requirements and will contact you within 24 hours.</p>
+                  <p className="text-emerald-700 text-base mb-8">Thank you, <b>{form.name || "Customer"}</b>. Your details have been sent to our team. We will contact you shortly.</p>
                   <button onClick={() => setSuccess(false)} className="px-8 py-3 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 transition-colors">
                     Submit Another Request
                   </button>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-5">
-                  {/* Contact Info */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-2">Your Name *</label>
@@ -141,7 +128,6 @@ export default function AdvanceOrder() {
                     <input name="company" value={form.company} onChange={handleChange} placeholder="Your Company" className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition-all" />
                   </div>
 
-                  {/* Product Details */}
                   <div className="pt-4 border-t border-slate-100">
                     <h3 className="text-sm font-bold text-slate-900 mb-4">Material Specifications</h3>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
