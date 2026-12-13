@@ -7,6 +7,7 @@ import LogoutButton from "@/components/LogoutButton";
 const links = [
   { href: "/admin", label: "Dashboard" },
   { href: "/admin/stock", label: "Stock" },
+  { href: "/admin/stock/new", label: "Add Stock" }, // <-- Ye naya link add kiya hai
   { href: "/admin/orders", label: "Orders" },
   { href: "/admin/settings", label: "Settings" },
 ];
@@ -15,12 +16,14 @@ export default function AdminNavbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // Login page pe navbar nahi dikhana
+  // Login page par navbar nahi dikhana
   if (pathname === "/admin/login") return null;
 
   return (
     <nav className="sticky top-0 z-50 border-b border-slate-800 bg-brand-950 text-white shadow-lg">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+        
+        {/* Logo */}
         <Link href="/admin" className="flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gold-500/20">
             <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5 text-gold-400" strokeWidth="2.5" stroke="currentColor">
@@ -33,10 +36,14 @@ export default function AdminNavbar() {
           </div>
         </Link>
 
-        {/* Desktop links */}
+        {/* Desktop Links */}
         <div className="hidden items-center gap-1 md:flex">
           {links.map((l) => {
-            const active = pathname === l.href || (l.href !== "/admin" && pathname.startsWith(l.href));
+            // Active state check (Dashboard ke liye exact match, baqi ke liye startsWith)
+            const active = l.href === "/admin" 
+              ? pathname === "/admin" 
+              : pathname === l.href || (pathname.startsWith(l.href) && l.href !== "/admin/stock");
+
             return (
               <Link
                 key={l.href}
@@ -53,7 +60,7 @@ export default function AdminNavbar() {
           })}
         </div>
 
-        {/* Desktop right */}
+        {/* Desktop Right */}
         <div className="hidden items-center gap-2 md:flex">
           <Link
             href="/"
@@ -67,7 +74,7 @@ export default function AdminNavbar() {
           <LogoutButton variant="navbar" />
         </div>
 
-        {/* Mobile hamburger */}
+        {/* Mobile Hamburger */}
         <button
           onClick={() => setMobileOpen(!mobileOpen)}
           className="rounded-lg p-2 hover:bg-brand-900 md:hidden"
@@ -82,12 +89,15 @@ export default function AdminNavbar() {
         </button>
       </div>
 
-      {/* Mobile menu */}
+      {/* Mobile Menu */}
       {mobileOpen && (
         <div className="border-t border-brand-800 bg-brand-950 px-4 py-3 md:hidden">
           <div className="space-y-1">
             {links.map((l) => {
-              const active = pathname === l.href || (l.href !== "/admin" && pathname.startsWith(l.href));
+              const active = l.href === "/admin" 
+                ? pathname === "/admin" 
+                : pathname === l.href || (pathname.startsWith(l.href) && l.href !== "/admin/stock");
+
               return (
                 <Link
                   key={l.href}
