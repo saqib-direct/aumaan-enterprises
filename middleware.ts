@@ -6,7 +6,7 @@ export function middleware(req: NextRequest) {
   if (!isProtected) return NextResponse.next();
 
   const c = req.cookies.get("admin_auth");
-  if (!c || c.value !== process.env.ADMIN_PASSWORD) {
+  if (!c || c.value !== "AumaanAdminAuthenticatedSession") {
     const url = req.nextUrl.clone();
     url.pathname = "/admin/login";
     return NextResponse.redirect(url);
