@@ -1,11 +1,13 @@
 "use client";
-import { useEffect, useState } from "react";
+
+import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { useToast } from "@/components/ToastProvider";
 import Link from "next/link";
 
-export default function EditProduct({ params }: { params: { id: string } }) {
+export default function EditProduct({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
   const router = useRouter();
   const { toast } = useToast();
   const [form, setForm] = useState<any>(null);
@@ -14,14 +16,14 @@ export default function EditProduct({ params }: { params: { id: string } }) {
   const [showDelete, setShowDelete] = useState(false);
 
   useEffect(() => {
-    fetch("/api/admin/products/" + params.id).then((r) => r.json()).then((p) => {
+    fetch("/api/admin/products/" + id).then((r) => r.json()).then((p) => {
       setForm({
         ...p,
         date: p.date ? p.date.slice(0, 10) : "",
         size: `${p.sizeThickness}*${p.sizeWidth}`,
       });
     });
-  }, [params.id]);
+  }, [id]);
 
   if (!form) return <p className="p-8 text-slate-500">Loading...</p>;
 
@@ -37,7 +39,7 @@ export default function EditProduct({ params }: { params: { id: string } }) {
     const [t, w] = [parseFloat(m[1]), parseFloat(m[2])];
     setSaving(true);
     try {
-      const res = await fetch("/api/admin/products/" + params.id, {
+      const res = await fetch("/api/admin/products/" + id, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -78,7 +80,7 @@ export default function EditProduct({ params }: { params: { id: string } }) {
   async function doDelete() {
     setDeleting(true);
     try {
-      const res = await fetch("/api/admin/products/" + params.id, { method: "DELETE" });
+      const res = await fetch("/api/admin/products/" + id, { method: "DELETE" });
       if (res.ok) {
         toast("success", "Product deleted");
         router.push("/admin/stock");
