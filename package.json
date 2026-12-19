@@ -1,3 +1,4 @@
+@'
 {
   "name": "aumaan-steel",
   "version": "1.0.0",
@@ -12,12 +13,17 @@
   "dependencies": {
     "@prisma/client": "^5.22.0",
 <<<<<<< HEAD
+<<<<<<< HEAD
     "next": "14.2.35",
     "nodemailer": "^10.6.8",
 =======
     "next": "15.5.31",
     "nodemailer": "^6.9.16",
 >>>>>>> c22836f (Next.js 15 compatibility: async params)
+=======
+    "next": "15.5.31",
+    "nodemailer": "^6.9.16",
+>>>>>>> 8b99b1e (Next.js 15 compatibility: async params)
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "xlsx": "^0.18.5"
@@ -34,3 +40,6 @@
     "typescript": "^5"
   }
 }
+'@ | Out-File -FilePath "package.json" -Encoding utf8 -NoNewline
+
+Write-Host "package.json clean ho gaya!" -ForegroundColor Green
