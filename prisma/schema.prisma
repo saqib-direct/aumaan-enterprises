@@ -1,6 +1,6 @@
 generator client {
   provider      = "prisma-client-js"
-  binaryTargets = ["native", "rhel-openssl-1.0.x", "rhel-openssl-1.1.x"]
+  binaryTargets = ["native", "debian-openssl-3.0.x", "rhel-openssl-1.0.x", "rhel-openssl-1.1.x"]
 }
 
 datasource db {
@@ -12,22 +12,25 @@ model Product {
   id            String   @id @default(cuid())
   batchNo       Int?
   date          DateTime?
+  container     String?
   grade         String
   description   String?
   hardness      String?
+  edge          String?
   sizeThickness Float
   sizeWidth     Float
   gaugeNumber   Int?
   widthInch     Float?
   gaugeText     String?
   color         String
-  ctn           Int      @default(0)
   kgPerUnit     Float    @default(0)
   totalKg       Float    @default(0)
   soldKg        Float    @default(0)
   status        String   @default("available")
   pricePerKgRmb Float    @default(0)
   rateInPkr     Float    @default(0)
+  expense       Float    @default(0)
+  totalCost     Float    @default(0)
   footPerUnit   Float?
   totalFoot     Float?
   isSample      Boolean  @default(false)
@@ -35,7 +38,8 @@ model Product {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
   orderItems    OrderItem[]
-  @@index([grade, sizeThickness, sizeWidth, color, batchNo])
+
+  @@index([grade, sizeThickness, sizeWidth, color])
 }
 
 model Order {

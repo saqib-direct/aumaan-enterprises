@@ -12,7 +12,6 @@ export async function POST(req: Request) {
 
     await prisma.$transaction(async (tx) => {
       for (const item of products) {
-        // Check if same article + grade + size + colour already exists
         const existing = await tx.product.findFirst({
           where: {
             batchNo: item.batchNo ?? null,
@@ -25,16 +24,27 @@ export async function POST(req: Request) {
         });
 
         if (existing) {
-          // Merge quantities into existing record
+          const newTotalKg = +(existing.totalKg + (item.totalKg || 0)).toFixed(2);
+          const price = item.pricePerKgRmb > 0 ? item.pricePerKgRmb : existing.pricePerKgRmb;
+          const rate = item.rateInPkr > 0 ? item.rateInPkr : existing.rateInPkr;
+          const expense = item.expense > 0 ? item.expense : existing.expense;
+
+          const tRmb = +(newTotalKg * price).toFixed(2);
+          const tPkr = +(tRmb * rate).toFixed(2);
+          const totalCost = +((expense * newTotalKg) + tPkr).toFixed(2);
+
           await tx.product.update({
             where: { id: existing.id },
             data: {
-              ctn: existing.ctn + (item.ctn || 0),
-              totalKg: +(existing.totalKg + (item.totalKg || 0)).toFixed(2),
+              totalKg: newTotalKg,
               totalFoot: item.totalFoot ? (existing.totalFoot || 0) + item.totalFoot : existing.totalFoot,
-              // Update pricing if newly provided
-              pricePerKgRmb: item.pricePerKgRmb > 0 ? item.pricePerKgRmb : existing.pricePerKgRmb,
-              rateInPkr: item.rateInPkr > 0 ? item.rateInPkr : existing.rateInPkr,
+              pricePerKgRmb: price,
+              rateInPkr: rate,
+              expense,
+              totalCost,
+              container: item.container || existing.container,
+              hardness: item.hardness || existing.hardness,
+              edge: item.edge || existing.edge,
               description: item.description || existing.description,
               status: item.status === "available" ? "available" : existing.status,
             },
