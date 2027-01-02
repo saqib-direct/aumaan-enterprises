@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import Link from "next/link";
+import { mmToSwgGauge } from "@/lib/swg";
+import { kgToFeet, mmToInch } from "@/lib/weight";
 
 type RowData = {
   batchNo: string; date: string; container: string; grade: string; description: string;
@@ -29,10 +31,35 @@ export default function BulkAddStock() {
     const updated = [...rows];
     updated[index][field] = value;
 
-    // Auto: agar KG/Unit aur totalKg khali hon to KG/Unit = totalKg
+    const t = parseFloat(updated[index].sizeThickness) || 0;
+    const w = parseFloat(updated[index].sizeWidth) || 0;
+
+    // 1. AUTO WIDTH IN INCH: Width (mm) / 25.4
+    if (field === "sizeWidth") {
+      updated[index].widthInch = w > 0 ? String(mmToInch(w)) : "";
+    }
+
+    // 2. AUTO SWG GAUGE from Thickness (MM)
+    if (field === "sizeThickness") {
+      const { gauge } = mmToSwgGauge(t);
+      if (gauge !== null) updated[index].gaugeNumber = String(gauge);
+    }
+
+    // 3. Auto Total KG if KG/Unit changed and totalKg not set
     if (field === "kgPerUnit" && !updated[index].totalKg) {
       updated[index].totalKg = value;
     }
+
+    // 4. AUTO FOOT (Unit) from KG/Unit, Thickness, Width
+    if (field === "kgPerUnit" || field === "sizeThickness" || field === "sizeWidth") {
+      const newKgUnit = parseFloat(updated[index].kgPerUnit) || 0;
+      const newT = parseFloat(updated[index].sizeThickness) || 0;
+      const newW = parseFloat(updated[index].sizeWidth) || 0;
+      if (newT > 0 && newW > 0 && newKgUnit > 0) {
+        updated[index].footPerUnit = String(kgToFeet(newKgUnit, newW, newT));
+      }
+    }
+
     setRows(updated);
   };
 
@@ -51,6 +78,9 @@ export default function BulkAddStock() {
         .filter((row) => row.grade && row.sizeThickness && row.totalKg)
         .map((row) => {
           const totalKg = parseFloat(row.totalKg) || 0;
+          const kgPerUnit = parseFloat(row.kgPerUnit) || totalKg;
+          const t = parseFloat(row.sizeThickness) || 0;
+          const w = parseFloat(row.sizeWidth) || 0;
           const priceRmb = parseFloat(row.pricePerKgRmb) || 0;
           const ratePkr = parseFloat(row.rateInPkr) || 0;
           const expense = parseFloat(row.expense) || 0;
@@ -58,6 +88,12 @@ export default function BulkAddStock() {
           const tRmb = +(totalKg * priceRmb).toFixed(2);
           const tPkr = +(tRmb * ratePkr).toFixed(2);
           const totalCost = +((expense * totalKg) + tPkr).toFixed(2);
+
+          const footUnit = parseFloat(row.footPerUnit) || kgToFeet(kgPerUnit, w, t);
+          const totalFoot = kgToFeet(totalKg, w, t);
+
+          const { gauge } = mmToSwgGauge(t);
+          const widthInchVal = row.widthInch ? Number(row.widthInch) : (w > 0 ? mmToInch(w) : null);
 
           return {
             batchNo: row.batchNo ? Number(row.batchNo) : null,
@@ -67,14 +103,14 @@ export default function BulkAddStock() {
             description: row.description || null,
             hardness: row.hardness || null,
             edge: row.edge || null,
-            sizeThickness: Number(row.sizeThickness),
-            sizeWidth: Number(row.sizeWidth) || 0,
-            gaugeNumber: row.gaugeNumber ? Number(row.gaugeNumber) : null,
-            widthInch: row.widthInch ? Number(row.widthInch) : null,
-            footPerUnit: row.footPerUnit ? Number(row.footPerUnit) : null,
-            totalFoot: row.footPerUnit ? Number(row.footPerUnit) : null,
+            sizeThickness: t,
+            sizeWidth: w,
+            gaugeNumber: row.gaugeNumber ? Number(row.gaugeNumber) : gauge,
+            widthInch: widthInchVal,
+            footPerUnit: footUnit || null,
+            totalFoot: totalFoot || null,
             color: row.color,
-            kgPerUnit: Number(row.kgPerUnit) || totalKg,
+            kgPerUnit,
             totalKg,
             status: row.status,
             pricePerKgRmb: priceRmb,
@@ -98,7 +134,6 @@ export default function BulkAddStock() {
 
       if (res.ok) {
         toast("success", `${formattedProducts.length} entries saved successfully!`);
-        // Form reset karein aur usi page par rahein
         setRows([{ ...emptyRow }]);
       } else {
         const err = await res.json();
@@ -115,10 +150,10 @@ export default function BulkAddStock() {
     <div className="max-w-6xl mx-auto space-y-6 pb-20 animate-fade-in px-4 sm:px-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-bold text-slate-900 flex items-center gap-2">
-            Bulk Add Stock
-          </h1>
-          <p className="text-slate-500 mt-1">CTN column hata diya gaya hai. Expense aur formulas auto-calculate hote hain.</p>
+          <h1 className="font-display text-3xl font-bold text-slate-900">Bulk Add Stock</h1>
+          <p className="text-slate-500 mt-1">
+            Thickness se <b>SWG Gauge</b>, Width (mm) se <b>Width (Inch)</b> (÷25.4), aur KG se <b>Foot / Total Foot</b> auto-calculate hote hain.
+          </p>
         </div>
         <Link href="/admin/stock" className="text-sm font-semibold text-slate-600 hover:text-blue-700 bg-white border border-slate-300 px-4 py-2 rounded-xl">
           ← Back to Stock
@@ -128,6 +163,10 @@ export default function BulkAddStock() {
       <form onSubmit={handleSubmit} className="space-y-6">
         {rows.map((row, index) => {
           const tKg = parseFloat(row.totalKg) || 0;
+          const kgUnit = parseFloat(row.kgPerUnit) || 0;
+          const t = parseFloat(row.sizeThickness) || 0;
+          const w = parseFloat(row.sizeWidth) || 0;
+
           const priceRmb = parseFloat(row.pricePerKgRmb) || 0;
           const ratePkr = parseFloat(row.rateInPkr) || 0;
           const expense = parseFloat(row.expense) || 0;
@@ -135,6 +174,12 @@ export default function BulkAddStock() {
           const tRmb = tKg * priceRmb;
           const tPkr = tRmb * ratePkr;
           const tCost = (expense * tKg) + tPkr;
+
+          const autoFootUnit = kgUnit > 0 && t > 0 && w > 0 ? kgToFeet(kgUnit, w, t) : 0;
+          const autoTotalFoot = tKg > 0 && t > 0 && w > 0 ? kgToFeet(tKg, w, t) : 0;
+          const autoWidthInch = w > 0 ? mmToInch(w) : 0;
+
+          const swgMatch = mmToSwgGauge(t);
 
           return (
             <div key={index} className="bg-white rounded-3xl border border-slate-200 shadow-lg overflow-hidden">
@@ -153,7 +198,7 @@ export default function BulkAddStock() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
                   <label className="block">
                     <span className="block text-sm font-semibold text-slate-600 mb-1">Container</span>
-                    <input type="text" value={row.container} onChange={e => handleRowChange(index, 'container', e.target.value)} className="w-full text-base p-3 border border-slate-300 rounded-xl focus:border-blue-500 focus:outline-none" placeholder="container no" />
+                    <input type="text" value={row.container} onChange={e => handleRowChange(index, 'container', e.target.value)} className="w-full text-base p-3 border border-slate-300 rounded-xl focus:border-blue-500 focus:outline-none" placeholder="container 02 anas" />
                   </label>
                   <label className="block">
                     <span className="block text-sm font-semibold text-slate-600 mb-1">Article No</span>
@@ -173,23 +218,33 @@ export default function BulkAddStock() {
                   </label>
                 </div>
 
-                {/* Line 2: Specs */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                {/* Line 2: Specs + Gauge + Width Inch Auto */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
                   <label className="block">
                     <span className="block text-sm font-semibold text-slate-600 mb-1">Thickness (mm) *</span>
                     <input type="number" step="0.01" required value={row.sizeThickness} onChange={e => handleRowChange(index, 'sizeThickness', e.target.value)} className="w-full text-base p-3 border border-slate-300 rounded-xl focus:border-blue-500 focus:outline-none" placeholder="0.70" />
                   </label>
                   <label className="block">
-                    <span className="block text-sm font-semibold text-slate-600 mb-1">Width (mm)</span>
-                    <input type="number" value={row.sizeWidth} onChange={e => handleRowChange(index, 'sizeWidth', e.target.value)} className="w-full text-base p-3 border border-slate-300 rounded-xl focus:border-blue-500 focus:outline-none" placeholder="100" />
+                    <span className="block text-sm font-semibold text-slate-600 mb-1">Width (mm) *</span>
+                    <input type="number" required value={row.sizeWidth} onChange={e => handleRowChange(index, 'sizeWidth', e.target.value)} className="w-full text-base p-3 border border-slate-300 rounded-xl focus:border-blue-500 focus:outline-none" placeholder="100" />
                   </label>
                   <label className="block">
-                    <span className="block text-sm font-semibold text-slate-600 mb-1">Gauge</span>
-                    <input type="number" value={row.gaugeNumber} onChange={e => handleRowChange(index, 'gaugeNumber', e.target.value)} className="w-full text-base p-3 border border-slate-300 rounded-xl focus:border-blue-500 focus:outline-none" placeholder="22" />
+                    <span className="block text-sm font-semibold text-slate-600 mb-1">Width (Inch Auto ÷25.4)</span>
+                    <input
+                      type="number"
+                      step="0.001"
+                      readOnly
+                      value={row.widthInch || (autoWidthInch ? autoWidthInch : "")}
+                      className="w-full text-base p-3 border border-slate-300 rounded-xl bg-slate-100 text-slate-800 font-semibold focus:outline-none"
+                      placeholder="Auto"
+                    />
                   </label>
                   <label className="block">
-                    <span className="block text-sm font-semibold text-slate-600 mb-1">Width (Inch)</span>
-                    <input type="number" step="0.01" value={row.widthInch} onChange={e => handleRowChange(index, 'widthInch', e.target.value)} className="w-full text-base p-3 border border-slate-300 rounded-xl focus:border-blue-500 focus:outline-none" placeholder="3.937" />
+                    <span className="block text-sm font-bold text-blue-700 mb-1">Gauge (SWG Auto)</span>
+                    <input type="number" value={row.gaugeNumber} onChange={e => handleRowChange(index, 'gaugeNumber', e.target.value)} className="w-full text-base p-3 border border-blue-300 rounded-xl bg-blue-50/50 text-blue-900 font-bold focus:border-blue-500 focus:outline-none" placeholder={swgMatch.gauge ? `Auto: ${swgMatch.gauge}` : "Auto"} />
+                    {swgMatch.matchedMm && (
+                      <span className="text-[11px] text-slate-500">SWG match: {swgMatch.matchedMm} mm</span>
+                    )}
                   </label>
                   <label className="block">
                     <span className="block text-sm font-semibold text-slate-600 mb-1">Hardness</span>
@@ -198,10 +253,6 @@ export default function BulkAddStock() {
                   <label className="block">
                     <span className="block text-sm font-semibold text-slate-600 mb-1">Edge</span>
                     <input type="text" value={row.edge} onChange={e => handleRowChange(index, 'edge', e.target.value)} className="w-full text-base p-3 border border-slate-300 rounded-xl focus:border-blue-500 focus:outline-none" placeholder="Round edge" />
-                  </label>
-                  <label className="block">
-                    <span className="block text-sm font-semibold text-slate-600 mb-1">Foot</span>
-                    <input type="number" step="0.01" value={row.footPerUnit} onChange={e => handleRowChange(index, 'footPerUnit', e.target.value)} className="w-full text-base p-3 border border-slate-300 rounded-xl focus:border-blue-500 focus:outline-none" placeholder="25" />
                   </label>
                   <label className="block">
                     <span className="block text-sm font-semibold text-slate-600 mb-1">Colour</span>
@@ -221,16 +272,27 @@ export default function BulkAddStock() {
                   </label>
                 </div>
 
-                {/* Line 3: Quantities, Pricing, Expense & Auto Formulas */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-4">
+                {/* Line 3: Quantities, Foot, Pricing, Expense */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-4">
                   <label className="block">
                     <span className="block text-sm font-semibold text-slate-600 mb-1">KG / Unit</span>
                     <input type="number" step="0.01" value={row.kgPerUnit} onChange={e => handleRowChange(index, 'kgPerUnit', e.target.value)} className="w-full text-base p-3 border border-slate-300 rounded-xl focus:border-blue-500 focus:outline-none" placeholder="235.35" />
                   </label>
                   <label className="block">
-                    <span className="block text-sm font-bold text-blue-700 mb-1">T. KGS *</span>
+                    <span className="block text-sm font-bold text-blue-700 mb-1">T. KGS (Total KG) *</span>
                     <input type="number" step="0.01" required value={row.totalKg} onChange={e => handleRowChange(index, 'totalKg', e.target.value)} className="w-full text-base p-3 border border-blue-300 rounded-xl bg-blue-50/50 text-blue-900 font-bold focus:border-blue-500 focus:outline-none" placeholder="2353.5" />
                   </label>
+                  <label className="block">
+                    <span className="block text-sm font-bold text-slate-700 mb-1">Foot (Unit Auto)</span>
+                    <input type="number" step="0.01" value={row.footPerUnit || (autoFootUnit ? autoFootUnit : "")} onChange={e => handleRowChange(index, 'footPerUnit', e.target.value)} className="w-full text-base p-3 border border-slate-300 rounded-xl bg-slate-50 font-semibold focus:border-blue-500 focus:outline-none" placeholder={autoFootUnit ? `Auto: ${autoFootUnit}` : "Auto"} />
+                  </label>
+                  <label className="block">
+                    <span className="block text-sm font-bold text-emerald-700 mb-1">Total Foot (ft Auto)</span>
+                    <input type="number" readOnly value={autoTotalFoot ? autoTotalFoot : ""} className="w-full text-base p-3 border border-emerald-300 rounded-xl bg-emerald-50 text-emerald-900 font-bold focus:outline-none" placeholder="Auto" />
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                   <label className="block">
                     <span className="block text-sm font-semibold text-slate-600 mb-1">Price/KG (¥)</span>
                     <input type="number" step="0.01" value={row.pricePerKgRmb} onChange={e => handleRowChange(index, 'pricePerKgRmb', e.target.value)} className="w-full text-base p-3 border border-slate-300 rounded-xl focus:border-blue-500 focus:outline-none" placeholder="6.15" />
@@ -253,7 +315,6 @@ export default function BulkAddStock() {
                   </label>
                 </div>
 
-                {/* Total Cost Highlight */}
                 <div className="flex justify-end">
                   <div className="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold flex items-center gap-3">
                     <span className="text-slate-400">T. Cost (Auto):</span>

@@ -38,6 +38,7 @@ model Product {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
   orderItems    OrderItem[]
+  biltyItems    BiltyItem[]
 
   @@index([grade, sizeThickness, sizeWidth, color])
 }
@@ -70,4 +71,66 @@ model OrderItem {
 model Setting {
   key   String @id
   value String
+}
+
+model Party {
+  id        String         @id @default(cuid())
+  name      String
+  mobile    String?
+  city      String?
+  address   String?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  bilties   Bilty[]
+  payments  PartyPayment[]
+
+  @@index([name])
+}
+
+model Bilty {
+  id              String      @id @default(cuid())
+  biltyNo         String      @unique
+  date            DateTime    @default(now())
+  partyId         String
+  party           Party       @relation(fields: [partyId], references: [id])
+  partyName       String
+  mobile          String?
+  address         String?
+  city            String?
+  grossWeight     Float       @default(0)
+  palletWeight    Float       @default(0)
+  netWeight       Float       @default(0)
+  totalAmount     Float       @default(0)
+  discount        Float       @default(0)
+  palletDiscount  Float       @default(0)
+  finalAmount     Float       @default(0)
+  remarks         String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  items           BiltyItem[]
+}
+
+model BiltyItem {
+  id          String   @id @default(cuid())
+  biltyId     String
+  bilty       Bilty    @relation(fields: [biltyId], references: [id], onDelete: Cascade)
+  productId   String?
+  product     Product? @relation(fields: [productId], references: [id])
+  article     String
+  material    String
+  sizeDesc    String
+  weightKg    Float
+  ratePerTon  Float
+  amount      Float
+}
+
+model PartyPayment {
+  id        String   @id @default(cuid())
+  partyId   String
+  party     Party    @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  date      DateTime @default(now())
+  amount    Float
+  method    String   @default("Cash")
+  note      String?
+  createdAt DateTime @default(now())
 }
